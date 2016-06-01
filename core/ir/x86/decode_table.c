@@ -2181,6 +2181,13 @@ const instr_info_t * const op_instr[] =
 #define fRAC   EFLAGS_READ_AC
 #define fRX   EFLAGS_READ_ALL
 #define fR6   EFLAGS_READ_6
+#define fUC   (EFLAGS_READ_CF|EFLAGS_WRITE_CF)
+#define fUP   (EFLAGS_READ_PF|EFLAGS_WRITE_PF)
+#define fUA   (EFLAGS_READ_AF|EFLAGS_WRITE_AF)
+#define fUZ   (EFLAGS_READ_ZF|EFLAGS_WRITE_ZF)
+#define fUS   (EFLAGS_READ_SF|EFLAGS_WRITE_SF)
+#define fUO   (EFLAGS_READ_OF|EFLAGS_WRITE_OF)
+#define fU6   (EFLAGS_READ_6|EFLAGS_WRITE_6)
 #define fWC   EFLAGS_WRITE_CF
 #define fWP   EFLAGS_WRITE_PF
 #define fWA   EFLAGS_WRITE_AF
@@ -2253,6 +2260,7 @@ const instr_info_t first_byte[] = {
     {OP_push, 0x060000, catStore, "push", xsp, i_xSPo1, es, xsp, xx, i64, x, tfb[0x0e]},
     {OP_pop,  0x070000, catLoad, "pop", es, xsp, xsp, i_xSP, xx, i64, x, tsb[0xa1]},
     /* 08 */
+    /* Docs say OR leaves AF undefined, but tests show it always clears AF */
     {OP_or,  0x080000, catMath, "or",  Eb, xx, Gb, Eb, xx, mrm, fW6, tex[1][1]},
     {OP_or,  0x090000, catMath, "or",  Ev, xx, Gv, Ev, xx, mrm, fW6, tfb[0x08]},
     {OP_or,  0x0a0000, catMath, "or",  Gb, xx, Eb, Gb, xx, mrm, fW6, tfb[0x09]},
@@ -2280,6 +2288,7 @@ const instr_info_t first_byte[] = {
     {OP_push, 0x1e0000, catStore, "push", xsp, i_xSPo1, ds, xsp, xx, i64, x, tsb[0xa0]},
     {OP_pop,  0x1f0000, catLoad, "pop", ds, xsp, xsp, i_xSP, xx, i64, x, tfb[0x07]},
     /* 20 */
+    /* Docs say AND leaves AF undefined, but tests show it always clears AF */
     {OP_and,  0x200000, catMath, "and",  Eb, xx, Gb, Eb, xx, mrm, fW6, tex[1][4]},
     {OP_and,  0x210000, catMath, "and",  Ev, xx, Gv, Ev, xx, mrm, fW6, tfb[0x20]},
     {OP_and,  0x220000, catMath, "and",  Gb, xx, Eb, Gb, xx, mrm, fW6, tfb[0x21]},
@@ -2287,7 +2296,7 @@ const instr_info_t first_byte[] = {
     {OP_and,  0x240000, catMath, "and",  al, xx, Ib, al, xx, no,  fW6, tfb[0x23]},
     {OP_and,  0x250000, catMath, "and", eAX, xx, Iz, eAX, xx, no,  fW6, tfb[0x24]},
     {PREFIX,  0x260000, catUncategorized, "es", xx, xx, xx, xx, xx, no, x, SEG_ES},
-    {OP_daa,  0x270000, catUncategorized, "daa", al, xx, al, xx, xx, i64, (fW6|fRC|fRA), END_LIST},
+    {OP_daa,  0x270000, catUncategorized, "daa", al, xx, al, xx, xx, i64, (fW6|fRC|fRA|fUO), END_LIST},
     /* 28 */
     {OP_sub,  0x280000, catMath, "sub",  Eb, xx, Gb, Eb, xx, mrm, fW6, tex[1][5]},
     {OP_sub,  0x290000, catMath, "sub",  Ev, xx, Gv, Ev, xx, mrm, fW6, tfb[0x28]},
@@ -2296,8 +2305,9 @@ const instr_info_t first_byte[] = {
     {OP_sub,  0x2c0000, catMath, "sub",  al, xx, Ib, al, xx, no,  fW6, tfb[0x2b]},
     {OP_sub,  0x2d0000, catMath, "sub", eAX, xx, Iz, eAX, xx, no,  fW6, tfb[0x2c]},
     {PREFIX,  0x2e0000, catUncategorized, "cs", xx, xx, xx, xx, xx, no, x, SEG_CS},
-    {OP_das,  0x2f0000, catUncategorized, "das", al, xx, al, xx, xx, i64, (fW6|fRC|fRA), END_LIST},
+    {OP_das,  0x2f0000, catUncategorized, "das", al, xx, al, xx, xx, i64, (fW6|fRC|fRA|fUO), END_LIST},
     /* 30 */
+    /* Docs say XOR leaves AF undefined, but tests show it always clears AF */
     {OP_xor,  0x300000, catMath, "xor",  Eb, xx, Gb, Eb, xx, mrm, fW6, tex[1][6]},
     {OP_xor,  0x310000, catMath, "xor",  Ev, xx, Gv, Ev, xx, mrm, fW6, tfb[0x30]},
     {OP_xor,  0x320000, catMath, "xor",  Gb, xx, Eb, Gb, xx, mrm, fW6, tfb[0x31]},
@@ -2305,7 +2315,7 @@ const instr_info_t first_byte[] = {
     {OP_xor,  0x340000, catMath, "xor",  al, xx, Ib, al, xx, no,  fW6, tfb[0x33]},
     {OP_xor,  0x350000, catMath, "xor", eAX, xx, Iz, eAX, xx, no,  fW6, tfb[0x34]},
     {PREFIX,  0x360000, catUncategorized, "ss", xx, xx, xx, xx, xx, no, x, SEG_SS},
-    {OP_aaa,  0x370000, catUncategorized, "aaa", ax, xx, ax, xx, xx, i64, (fW6|fRA), END_LIST},
+    {OP_aaa,  0x370000, catUncategorized, "aaa", ax, xx, ax, xx, xx, i64, (fWA|fRA|fWC|fUO|fUS|fUZ|fUP), END_LIST},
     /* 38 */
     {OP_cmp,  0x380000, catMath, "cmp", xx, xx,  Eb, Gb, xx, mrm, fW6, tex[1][7]},
     {OP_cmp,  0x390000, catMath, "cmp", xx, xx,  Ev, Gv, xx, mrm, fW6, tfb[0x38]},
@@ -2314,7 +2324,7 @@ const instr_info_t first_byte[] = {
     {OP_cmp,  0x3c0000, catMath, "cmp", xx, xx,  al, Ib, xx, no,  fW6, tfb[0x3b]},
     {OP_cmp,  0x3d0000, catMath, "cmp", xx, xx, eAX, Iz, xx, no,  fW6, tfb[0x3c]},
     {PREFIX,  0x3e0000, catUncategorized, "ds", xx, xx, xx, xx, xx, no, x, SEG_DS},
-    {OP_aas,  0x3f0000, catUncategorized, "aas", ax, xx, ax, xx, xx, i64, (fW6|fRA), END_LIST},
+    {OP_aas,  0x3f0000, catUncategorized, "aas", ax, xx, ax, xx, xx, i64, (fW6|fRA|fUO|fUS|fUZ|fUP), END_LIST},
     /* 40 */
     {X64_EXT, 0x400000, catUncategorized, "(x64_ext 0)", xx, xx, xx, xx, xx, no, x, 0},
     {X64_EXT, 0x410000, catUncategorized, "(x64_ext 1)", xx, xx, xx, xx, xx, no, x, 1},
@@ -2362,9 +2372,9 @@ const instr_info_t first_byte[] = {
     {PREFIX, 0x670000, catUncategorized, "addr size", xx, xx, xx, xx, xx, no, x, PREFIX_ADDR},
     /* 68 */
     {OP_push_imm, 0x680000, catStore, "push", xsp, i_xSPo1, Iz, xsp, xx, no, x, tfb[0x6a]},
-    {OP_imul,  0x690000, catMath, "imul", Gv, xx, Ev, Iz, xx, mrm, fW6, tfb[0x6b]},
+    {OP_imul,  0x690000, catMath, "imul", Gv, xx, Ev, Iz, xx, mrm, (fWC|fWO|fUS|fUZ|fUA|fUP), tfb[0x6b]},
     {OP_push_imm, 0x6a0000, catStore, "push", xsp, i_xSPo1, Ib, xsp, xx, no, x, END_LIST},/* sign-extend to push 2/4/8 bytes */
-    {OP_imul,  0x6b0000, catMath, "imul", Gv, xx, Ev, Ib, xx, mrm, fW6, END_LIST},
+    {OP_imul,  0x6b0000, catMath, "imul", Gv, xx, Ev, Ib, xx, mrm, (fWC|fWO|fUS|fUZ|fUA|fUP), END_LIST},
     {REP_EXT,  0x6c0000, catUncategorized, "((rep) ins)", Yb, xx, i_dx, xx, xx, no, fRD, 0},
     {REP_EXT,  0x6d0000, catUncategorized, "((rep) ins)", Yz, xx, i_dx, xx, xx, no, fRD, 1},
     {REP_EXT,  0x6e0000, catUncategorized, "((rep) outs)", i_dx, xx, Xb, xx, xx, no, fRD, 2},
@@ -2392,6 +2402,7 @@ const instr_info_t first_byte[] = {
     {EXTENSION, 0x810000, catUncategorized, "(group 1b)", Ev, xx, Iz, xx, xx, mrm, x, 1},
     {EXTENSION, 0x820000, catUncategorized, "(group 1c*)", Ev, xx, Ib, xx, xx, mrm|i64, x, 25}, /* PR 235092: gnu tools (gdb, objdump) think this is a bad opcode but windbg and the hardware disagree */
     {EXTENSION, 0x830000, catUncategorized, "(group 1c)", Ev, xx, Ib, xx, xx, mrm, x, 2},
+    /* Docs say TEST leaves AF undefined, but tests show it always clears AF */
     {OP_test,  0x840000, catMath, "test", xx, xx, Eb, Gb, xx, mrm, fW6, tex[10][0]},
     {OP_test,  0x850000, catMath, "test", xx, xx, Ev, Gv, xx, mrm, fW6, tfb[0x84]},
     {OP_xchg,  0x860000, catMove, "xchg", Eb, Gb, Eb, Gb, xx, mrm, x, END_LIST},
@@ -2434,6 +2445,7 @@ const instr_info_t first_byte[] = {
     {REPNE_EXT, 0xa60000, catUncategorized, "((rep/ne) cmps)", Xb, xx, Yb, xx, xx, no, (fW6|fRD|fRZ), 0},
     {REPNE_EXT, 0xa70000, catUncategorized, "((rep/ne) cmps)", Xv, xx, Yv, xx, xx, no, (fW6|fRD|fRZ), 1},
     /* a8 */
+    /* Docs say TEST leaves AF undefined, but tests show it always clears AF */
     {OP_test,  0xa80000, catMath, "test", xx, xx,  al, Ib, xx, no, fW6, tfb[0x85]},
     {OP_test,  0xa90000, catMath, "test", xx, xx, eAX, Iz, xx, no, fW6, tfb[0xa8]},
     {REP_EXT, 0xaa0000, catUncategorized, "((rep) stos)", Yb, xx, al, xx, xx, no, fRD, 6},
@@ -2485,8 +2497,8 @@ const instr_info_t first_byte[] = {
     {EXTENSION, 0xd10000, catUncategorized, "(group 2d)", Ev, xx, c1,  xx, xx, mrm, x, 6},
     {EXTENSION, 0xd20000, catUncategorized, "(group 2e)", Eb, xx, cl, xx, xx, mrm, x, 7},
     {EXTENSION, 0xd30000, catUncategorized, "(group 2f)", Ev, xx, cl, xx, xx, mrm, x, 8},
-    {OP_aam,  0xd40000, catUncategorized, "aam", ax, xx, Ib, ax, xx, i64, fW6, END_LIST},
-    {OP_aad,  0xd50000, catUncategorized, "aad", ax, xx, Ib, ax, xx, i64, fW6, END_LIST},
+    {OP_aam,  0xd40000, catUncategorized, "aam", ax, xx, Ib, ax, xx, i64, (fWS|fWZ|fWP|fUO|fUA|fUC), END_LIST},
+    {OP_aad,  0xd50000, catUncategorized, "aad", ax, xx, Ib, ax, xx, i64, (fWS|fWZ|fWP|fUO|fUA|fUC), END_LIST},
     {OP_salc,  0xd60000, catUncategorized, "salc", al, xx, xx, xx, xx, i64, fRC, END_LIST},/*undocumented*/
     {OP_xlat,  0xd70000, catUncategorized, "xlat", al, xx, Zb, xx, xx, no, x, END_LIST},
     /* d8 */
@@ -2587,10 +2599,10 @@ const instr_info_t second_byte[] = {
   {EXTENSION, 0x0f1e10, catUncategorized, "(ext 34)", xx, xx, xx, xx, xx, mrm, x, 34},
   {OP_nop_modrm, 0x0f1f10, catOther, "nop", xx, xx, Ed, xx, xx, mrm, x, END_LIST},
   /* 20 */
-  {OP_mov_priv, 0x0f2010, catMove, "mov", Rr, xx, Cr, xx, xx, mrm, fW6, tsb[0x21]},
-  {OP_mov_priv, 0x0f2110, catMove, "mov", Rr, xx, Dr, xx, xx, mrm, fW6, tsb[0x22]},
-  {OP_mov_priv, 0x0f2210, catMove, "mov", Cr, xx, Rr, xx, xx, mrm, fW6, tsb[0x23]},
-  {OP_mov_priv, 0x0f2310, catMove, "mov", Dr, xx, Rr, xx, xx, mrm, fW6, END_LIST},
+  {OP_mov_priv, 0x0f2010, catMove, "mov", Rr, xx, Cr, xx, xx, mrm, fU6, tsb[0x21]},
+  {OP_mov_priv, 0x0f2110, catMove, "mov", Rr, xx, Dr, xx, xx, mrm, fU6, tsb[0x22]},
+  {OP_mov_priv, 0x0f2210, catMove, "mov", Cr, xx, Rr, xx, xx, mrm, fU6, tsb[0x23]},
+  {OP_mov_priv, 0x0f2310, catMove, "mov", Dr, xx, Rr, xx, xx, mrm, fU6, END_LIST},
   {INVALID, 0x0f2410, catUncategorized, "(bad)", xx, xx, xx, xx, xx, no, x, NA}, /* XXX: gdb thinks ok! */
   {INVALID, 0x0f2510, catUncategorized, "(bad)", xx, xx, xx, xx, xx, no, x, NA},
   {INVALID, 0x0f2610, catUncategorized, "(bad)", xx, xx, xx, xx, xx, no, x, NA}, /* XXX: gdb thinks ok! */
@@ -2741,25 +2753,27 @@ const instr_info_t second_byte[] = {
   {OP_push, 0x0fa010, catStore, "push", xsp, i_xSPo1, fs, xsp, xx, no, x, tsb[0xa8]},
   {OP_pop,  0x0fa110, catLoad, "pop", fs, xsp, xsp, i_xSP, xx, no, x, tsb[0xa9]},
   {OP_cpuid, 0x0fa210, catUncategorized, "cpuid", eax, ebx, eax, ecx, xx, xop, x, exop[0x06]},
-  {OP_bt,   0x0fa310, catUncategorized, "bt",   xx, xx, Ev, Gv, xx, mrm, fW6, tex[15][4]},
-  {OP_shld, 0x0fa410, catUncategorized, "shld", Ev, xx, Gv, Ib, Ev, mrm, fW6, tsb[0xa5]},
-  {OP_shld, 0x0fa510, catUncategorized, "shld", Ev, xx, Gv, cl, Ev, mrm, fW6, END_LIST},
+  {OP_bt,   0x0fa310, catUncategorized, "bt",   xx, xx, Ev, Gv, xx, mrm, (fWC|fUO|fUS|fUA|fUP), tex[15][4]},
+  /* SHLD does not modify flags if the shift count is zero */
+  {OP_shld, 0x0fa410, catUncategorized, "shld", Ev, xx, Gv, Ib, Ev, mrm, fU6, tsb[0xa5]},
+  {OP_shld, 0x0fa510, catUncategorized, "shld", Ev, xx, Gv, cl, Ev, mrm, fU6, END_LIST},
   {INVALID, 0x0fa610, catUncategorized, "(bad)", xx, xx, xx, xx, xx, no, x, NA},
   {INVALID, 0x0fa710, catUncategorized, "(bad)", xx, xx, xx, xx, xx, no, x, NA},
   /* a8 */
   {OP_push, 0x0fa810, catStore, "push", xsp, i_xSPo1, gs, xsp, xx, no, x, END_LIST},
   {OP_pop,  0x0fa910, catLoad, "pop", gs, xsp, xsp, i_xSP, xx, no, x, END_LIST},
   {OP_rsm,  0x0faa10, catBranch, "rsm", xx, xx, xx, xx, xx, no, fWX, END_LIST},
-  {OP_bts,  0x0fab10, catUncategorized, "bts", Ev, xx, Gv, Ev, xx, mrm, fW6, tex[15][5]},
-  {OP_shrd, 0x0fac10, catUncategorized, "shrd", Ev, xx, Gv, Ib, Ev, mrm, fW6, tsb[0xad]},
-  {OP_shrd, 0x0fad10, catUncategorized, "shrd", Ev, xx, Gv, cl, Ev, mrm, fW6, END_LIST},
+  {OP_bts,  0x0fab10, catUncategorized, "bts", Ev, xx, Gv, Ev, xx, mrm, (fWC|fUO|fUS|fUA|fUP), tex[15][5]},
+  /* SHRD does not modify flags if the shift count is zero */
+  {OP_shrd, 0x0fac10, catUncategorized, "shrd", Ev, xx, Gv, Ib, Ev, mrm, fU6, tsb[0xad]},
+  {OP_shrd, 0x0fad10, catUncategorized, "shrd", Ev, xx, Gv, cl, Ev, mrm, fU6, END_LIST},
   {EXTENSION, 0x0fae10, catUncategorized, "(group 15)", xx, xx, xx, xx, xx, mrm, x, 22},
-  {OP_imul, 0x0faf10, catMath, "imul", Gv, xx, Ev, Gv, xx, mrm, fW6, tfb[0x69]},
+  {OP_imul, 0x0faf10, catMath, "imul", Gv, xx, Ev, Gv, xx, mrm, (fWC|fWO|fUS|fUZ|fUA|fUP), tfb[0x69]},
   /* b0 */
   {OP_cmpxchg, 0x0fb010, catUncategorized, "cmpxchg", Eb, al, Gb, Eb, al, mrm, fW6, END_LIST},
   {OP_cmpxchg, 0x0fb110, catUncategorized, "cmpxchg", Ev, eAX, Gv, Ev, eAX, mrm, fW6, tsb[0xb0]},
   {OP_lss, 0x0fb210, catLoad, "lss", Gv, ss, Mp, xx, xx, mrm, x, END_LIST},
-  {OP_btr, 0x0fb310, catUncategorized, "btr", Ev, xx, Gv, Ev, xx, mrm, fW6, tex[15][6]},
+  {OP_btr, 0x0fb310, catUncategorized, "btr", Ev, xx, Gv, Ev, xx, mrm, (fWC|fUO|fUS|fUA|fUP), tex[15][6]},
   {OP_lfs, 0x0fb410, catUncategorized, "lfs", Gv, fs, Mp, xx, xx, mrm, x, END_LIST},
   {OP_lgs, 0x0fb510, catUncategorized, "lgs", Gv, gs, Mp, xx, xx, mrm, x, END_LIST},
   {OP_movzx, 0x0fb610, catMove, "movzx", Gv, xx, Eb, xx, xx, mrm, x, END_LIST},
@@ -2769,7 +2783,7 @@ const instr_info_t second_byte[] = {
   /* This is Group 10, but all identical (ud1) so no reason to split opcode by /reg */
   {OP_ud1, 0x0fb910, catUncategorized, "ud1", xx, xx, Gv, Ev, xx, mrm, x, END_LIST},
   {EXTENSION, 0x0fba10, catUncategorized, "(group 8)", xx, xx, xx, xx, xx, mrm, x, 15},
-  {OP_btc, 0x0fbb10, catUncategorized, "btc", Ev, xx, Gv, Ev, xx, mrm, fW6, tex[15][7]},
+  {OP_btc, 0x0fbb10, catUncategorized, "btc", Ev, xx, Gv, Ev, xx, mrm, (fW6|fUO|fUS|fUA|fUP), tex[15][7]},
   {PREFIX_EXT, 0x0fbc10, catUncategorized, "(prefix ext 140)", xx, xx, xx, xx, xx, mrm, x, 140},
   {PREFIX_EXT, 0x0fbd10, catUncategorized, "(prefix ext 136)", xx, xx, xx, xx, xx, mrm, x, 136},
   {OP_movsx, 0x0fbe10, catUncategorized, "movsx", Gv, xx, Eb, xx, xx, mrm, x, END_LIST},
@@ -2856,22 +2870,28 @@ const instr_info_t base_extensions[][8] = {
   /* group 1a -- first opcode byte 80: all assumed to have Ib */
   { /* extensions[0] */
     {OP_add, 0x800020, catMath, "add", Eb, xx, Ib, Eb, xx, mrm, fW6,  tex[25][0]},
+    /* Docs say OR leaves AF undefined, but tests show it always clears AF */
     {OP_or,  0x800021, catMath, "or",  Eb, xx, Ib, Eb, xx, mrm, fW6,  tex[25][1]},
     {OP_adc, 0x800022, catMath, "adc", Eb, xx, Ib, Eb, xx, mrm, (fW6|fRC), tex[25][2]},
     {OP_sbb, 0x800023, catUncategorized, "sbb", Eb, xx, Ib, Eb, xx, mrm, (fW6|fRC), tex[25][3]},
+    /* Docs say AND leaves AF undefined, but tests show it always clears AF */
     {OP_and, 0x800024, catMath, "and", Eb, xx, Ib, Eb, xx, mrm, fW6,  tex[25][4]},
     {OP_sub, 0x800025, catMath, "sub", Eb, xx, Ib, Eb, xx, mrm, fW6,  tex[25][5]},
+    /* Docs say XOR leaves AF undefined, but tests show it always clears AF */
     {OP_xor, 0x800026, catMath, "xor", Eb, xx, Ib, Eb, xx, mrm, fW6,  tex[25][6]},
     {OP_cmp, 0x800027, catMath, "cmp", xx, xx, Eb, Ib, xx, mrm, fW6,  tex[25][7]},
  },
   /* group 1b -- first opcode byte 81: all assumed to have Iz */
   { /* extensions[1] */
     {OP_add, 0x810020, catMath, "add", Ev, xx, Iz, Ev, xx, mrm, fW6,  tex[2][0]},
+    /* Docs say OR leaves AF undefined, but tests show it always clears AF */
     {OP_or,  0x810021, catMath, "or",  Ev, xx, Iz, Ev, xx, mrm, fW6,  tex[2][1]},
     {OP_adc, 0x810022, catMath, "adc", Ev, xx, Iz, Ev, xx, mrm, (fW6|fRC), tex[2][2]},
     {OP_sbb, 0x810023, catUncategorized, "sbb", Ev, xx, Iz, Ev, xx, mrm, (fW6|fRC), tex[2][3]},
+    /* Docs say AND leaves AF undefined, but tests show it always clears AF */
     {OP_and, 0x810024, catMath, "and", Ev, xx, Iz, Ev, xx, mrm, fW6,  tex[2][4]},
     {OP_sub, 0x810025, catMath, "sub", Ev, xx, Iz, Ev, xx, mrm, fW6,  tex[2][5]},
+    /* Docs say XOR leaves AF undefined, but tests show it always clears AF */
     {OP_xor, 0x810026, catMath, "xor", Ev, xx, Iz, Ev, xx, mrm, fW6,  tex[2][6]},
     {OP_cmp, 0x810027, catMath, "cmp", xx, xx, Ev, Iz, xx, mrm, fW6,  tex[2][7]},
  },
@@ -2879,37 +2899,40 @@ const instr_info_t base_extensions[][8] = {
    * all assumed to have Ib */
   { /* extensions[2] */
     {OP_add, 0x830020, catMath, "add", Ev, xx, Ib, Ev, xx, mrm, fW6,  tex[0][0]},
+    /* Docs say OR leaves AF undefined, but tests show it always clears AF */
     {OP_or,  0x830021, catMath, "or",  Ev, xx, Ib, Ev, xx, mrm, fW6,  tex[0][1]},
     {OP_adc, 0x830022, catMath, "adc", Ev, xx, Ib, Ev, xx, mrm, (fW6|fRC), tex[0][2]},
     {OP_sbb, 0x830023, catUncategorized, "sbb", Ev, xx, Ib, Ev, xx, mrm, (fW6|fRC), tex[0][3]},
+    /* Docs say AND leaves AF undefined, but tests show it always clears AF */
     {OP_and, 0x830024, catMath, "and", Ev, xx, Ib, Ev, xx, mrm, fW6,  tex[0][4]},
     {OP_sub, 0x830025, catMath, "sub", Ev, xx, Ib, Ev, xx, mrm, fW6,  tex[0][5]},
+    /* Docs say XOR leaves AF undefined, but tests show it always clears AF */
     {OP_xor, 0x830026, catMath, "xor", Ev, xx, Ib, Ev, xx, mrm, fW6,  tex[0][6]},
     {OP_cmp, 0x830027, catMath, "cmp", xx, xx, Ev, Ib, xx, mrm, fW6,  tex[0][7]},
  },
   /* group 2a -- first opcode byte c0: all assumed to have Ib */
   { /* extensions[3] */
-    {OP_rol, 0xc00020, catMath, "rol", Eb, xx, Ib, Eb, xx, mrm, (fWC|fWO),  tex[5][0]},
-    {OP_ror, 0xc00021, catMath, "ror", Eb, xx, Ib, Eb, xx, mrm, (fWC|fWO),  tex[5][1]},
-    {OP_rcl, 0xc00022, catMath, "rcl", Eb, xx, Ib, Eb, xx, mrm, (fRC|fWC|fWO), tex[5][2]},
-    {OP_rcr, 0xc00023, catMath, "rcr", Eb, xx, Ib, Eb, xx, mrm, (fRC|fWC|fWO), tex[5][3]},
-    {OP_shl, 0xc00024, catMath, "shl", Eb, xx, Ib, Eb, xx, mrm, fW6,  tex[5][4]},
-    {OP_shr, 0xc00025, catMath, "shr", Eb, xx, Ib, Eb, xx, mrm, fW6,  tex[5][5]},
+    {OP_rol, 0xc00020, catMath, "rol", Eb, xx, Ib, Eb, xx, mrm, (fUC|fUO),  tex[5][0]},
+    {OP_ror, 0xc00021, catMath, "ror", Eb, xx, Ib, Eb, xx, mrm, (fUC|fUO),  tex[5][1]},
+    {OP_rcl, 0xc00022, catMath, "rcl", Eb, xx, Ib, Eb, xx, mrm, (fUC|fUO), tex[5][2]},
+    {OP_rcr, 0xc00023, catMath, "rcr", Eb, xx, Ib, Eb, xx, mrm, (fUC|fUO), tex[5][3]},
+    {OP_shl, 0xc00024, catMath, "shl", Eb, xx, Ib, Eb, xx, mrm, fU6,  tex[5][4]},
+    {OP_shr, 0xc00025, catMath, "shr", Eb, xx, Ib, Eb, xx, mrm, fU6,  tex[5][5]},
     /* PR 332254: /6 is an alias for /4; we do not add to encoding chain though */
-    {OP_shl, 0xc00026, catMath, "shl", Eb, xx, Ib, Eb, xx, mrm, fW6,  END_LIST},
-    {OP_sar, 0xc00027, catMath, "sar", Eb, xx, Ib, Eb, xx, mrm, fW6,  tex[5][7]},
+    {OP_shl, 0xc00026, catMath, "shl", Eb, xx, Ib, Eb, xx, mrm, fU6,  END_LIST},
+    {OP_sar, 0xc00027, catMath, "sar", Eb, xx, Ib, Eb, xx, mrm, fU6,  tex[5][7]},
  },
   /* group 2b -- first opcode byte c1: all assumed to have Ib */
   { /* extensions[4] */
-    {OP_rol, 0xc10020, catMath, "rol", Ev, xx, Ib, Ev, xx, mrm, (fWC|fWO),  tex[6][0]},
-    {OP_ror, 0xc10021, catMath, "ror", Ev, xx, Ib, Ev, xx, mrm, (fWC|fWO),  tex[6][1]},
-    {OP_rcl, 0xc10022, catMath, "rcl", Ev, xx, Ib, Ev, xx, mrm, (fRC|fWC|fWO), tex[6][2]},
-    {OP_rcr, 0xc10023, catMath, "rcr", Ev, xx, Ib, Ev, xx, mrm, (fRC|fWC|fWO), tex[6][3]},
-    {OP_shl, 0xc10024, catMath, "shl", Ev, xx, Ib, Ev, xx, mrm, fW6,  tex[6][4]},
-    {OP_shr, 0xc10025, catMath, "shr", Ev, xx, Ib, Ev, xx, mrm, fW6,  tex[6][5]},
+    {OP_rol, 0xc10020, catMath, "rol", Ev, xx, Ib, Ev, xx, mrm, (fUC|fUO),  tex[6][0]},
+    {OP_ror, 0xc10021, catMath, "ror", Ev, xx, Ib, Ev, xx, mrm, (fUC|fUO),  tex[6][1]},
+    {OP_rcl, 0xc10022, catMath, "rcl", Ev, xx, Ib, Ev, xx, mrm, (fUC|fUO), tex[6][2]},
+    {OP_rcr, 0xc10023, catMath, "rcr", Ev, xx, Ib, Ev, xx, mrm, (fUC|fUO), tex[6][3]},
+    {OP_shl, 0xc10024, catMath, "shl", Ev, xx, Ib, Ev, xx, mrm, fU6,  tex[6][4]},
+    {OP_shr, 0xc10025, catMath, "shr", Ev, xx, Ib, Ev, xx, mrm, fU6,  tex[6][5]},
     /* PR 332254: /6 is an alias for /4; we do not add to encoding chain though */
-    {OP_shl, 0xc10026, catMath, "shl", Ev, xx, Ib, Ev, xx, mrm, fW6,  END_LIST},
-    {OP_sar, 0xc10027, catMath, "sar", Ev, xx, Ib, Ev, xx, mrm, fW6,  tex[6][7]},
+    {OP_shl, 0xc10026, catMath, "shl", Ev, xx, Ib, Ev, xx, mrm, fU6,  END_LIST},
+    {OP_sar, 0xc10027, catMath, "sar", Ev, xx, Ib, Ev, xx, mrm, fU6,  tex[6][7]},
  },
   /* group 2c -- first opcode byte d0 */
   { /* extensions[5] */
@@ -2917,11 +2940,11 @@ const instr_info_t base_extensions[][8] = {
     {OP_ror, 0xd00021, catMath, "ror", Eb, xx, c1, Eb, xx, mrm, (fWC|fWO),  tex[8][1]},
     {OP_rcl, 0xd00022, catMath, "rcl", Eb, xx, c1, Eb, xx, mrm, (fRC|fWC|fWO), tex[8][2]},
     {OP_rcr, 0xd00023, catMath, "rcr", Eb, xx, c1, Eb, xx, mrm, (fRC|fWC|fWO), tex[8][3]},
-    {OP_shl, 0xd00024, catMath, "shl", Eb, xx, c1, Eb, xx, mrm, fW6,  tex[8][4]},
-    {OP_shr, 0xd00025, catMath, "shr", Eb, xx, c1, Eb, xx, mrm, fW6,  tex[8][5]},
+    {OP_shl, 0xd00024, catMath, "shl", Eb, xx, c1, Eb, xx, mrm, (fW6|fUA),  tex[8][4]},
+    {OP_shr, 0xd00025, catMath, "shr", Eb, xx, c1, Eb, xx, mrm, (fW6|fUA),  tex[8][5]},
     /* PR 332254: /6 is an alias for /4; we do not add to encoding chain though */
-    {OP_shl, 0xd00026, catMath, "shl", Eb, xx, c1, Eb, xx, mrm, fW6,  END_LIST},
-    {OP_sar, 0xd00027, catMath, "sar", Eb, xx, c1, Eb, xx, mrm, fW6,  tex[8][7]},
+    {OP_shl, 0xd00026, catMath, "shl", Eb, xx, c1, Eb, xx, mrm, (fW6|fUA),  END_LIST},
+    {OP_sar, 0xd00027, catMath, "sar", Eb, xx, c1, Eb, xx, mrm, (fW6|fUA),  tex[8][7]},
  },
   /* group 2d -- first opcode byte d1 */
   { /* extensions[6] */
@@ -2929,59 +2952,62 @@ const instr_info_t base_extensions[][8] = {
     {OP_ror, 0xd10021, catMath, "ror", Ev, xx, c1, Ev, xx, mrm, (fWC|fWO),  tex[3][1]},
     {OP_rcl, 0xd10022, catMath, "rcl", Ev, xx, c1, Ev, xx, mrm, (fRC|fWC|fWO), tex[3][2]},
     {OP_rcr, 0xd10023, catMath, "rcr", Ev, xx, c1, Ev, xx, mrm, (fRC|fWC|fWO), tex[3][3]},
-    {OP_shl, 0xd10024, catMath, "shl", Ev, xx, c1, Ev, xx, mrm, fW6,  tex[3][4]},
-    {OP_shr, 0xd10025, catMath, "shr", Ev, xx, c1, Ev, xx, mrm, fW6,  tex[3][5]},
+    {OP_shl, 0xd10024, catMath, "shl", Ev, xx, c1, Ev, xx, mrm, (fW6|fUA),  tex[3][4]},
+    {OP_shr, 0xd10025, catMath, "shr", Ev, xx, c1, Ev, xx, mrm, (fW6|fUA),  tex[3][5]},
     /* PR 332254: /6 is an alias for /4; we do not add to encoding chain though */
-    {OP_shl, 0xd10026, catMath, "shl", Ev, xx, c1, Ev, xx, mrm, fW6,  END_LIST},
-    {OP_sar, 0xd10027, catMath, "sar", Ev, xx, c1, Ev, xx, mrm, fW6,  tex[3][7]},
+    {OP_shl, 0xd10026, catMath, "shl", Ev, xx, c1, Ev, xx, mrm, (fW6|fUA),  END_LIST},
+    {OP_sar, 0xd10027, catMath, "sar", Ev, xx, c1, Ev, xx, mrm, (fW6|fUA),  tex[3][7]},
  },
   /* group 2e -- first opcode byte d2 */
   { /* extensions[7] */
-    {OP_rol, 0xd20020, catMath, "rol", Eb, xx, cl, Eb, xx, mrm, (fWC|fWO),  END_LIST},
-    {OP_ror, 0xd20021, catMath, "ror", Eb, xx, cl, Eb, xx, mrm, (fWC|fWO),  END_LIST},
-    {OP_rcl, 0xd20022, catMath, "rcl", Eb, xx, cl, Eb, xx, mrm, (fRC|fWC|fWO), END_LIST},
-    {OP_rcr, 0xd20023, catMath, "rcr", Eb, xx, cl, Eb, xx, mrm, (fRC|fWC|fWO), END_LIST},
-    {OP_shl, 0xd20024, catMath, "shl", Eb, xx, cl, Eb, xx, mrm, fW6,  END_LIST},
-    {OP_shr, 0xd20025, catMath, "shr", Eb, xx, cl, Eb, xx, mrm, fW6,  END_LIST},
+    {OP_rol, 0xd20020, catMath, "rol", Eb, xx, cl, Eb, xx, mrm, (fUC|fUO),  END_LIST},
+    {OP_ror, 0xd20021, catMath, "ror", Eb, xx, cl, Eb, xx, mrm, (fUC|fUO),  END_LIST},
+    {OP_rcl, 0xd20022, catMath, "rcl", Eb, xx, cl, Eb, xx, mrm, (fUC|fUO), END_LIST},
+    {OP_rcr, 0xd20023, catMath, "rcr", Eb, xx, cl, Eb, xx, mrm, (fUC|fUO), END_LIST},
+    {OP_shl, 0xd20024, catMath, "shl", Eb, xx, cl, Eb, xx, mrm, fU6,  END_LIST},
+    {OP_shr, 0xd20025, catMath, "shr", Eb, xx, cl, Eb, xx, mrm, fU6,  END_LIST},
     /* PR 332254: /6 is an alias for /4; we do not add to encoding chain though */
-    {OP_shl, 0xd20026, catMath, "shl", Eb, xx, cl, Eb, xx, mrm, fW6,  END_LIST},
-    {OP_sar, 0xd20027, catMath, "sar", Eb, xx, cl, Eb, xx, mrm, fW6,  END_LIST},
+    {OP_shl, 0xd20026, catMath, "shl", Eb, xx, cl, Eb, xx, mrm, fU6,  END_LIST},
+    {OP_sar, 0xd20027, catMath, "sar", Eb, xx, cl, Eb, xx, mrm, fU6,  END_LIST},
  },
   /* group 2f -- first opcode byte d3 */
   { /* extensions[8] */
-    {OP_rol, 0xd30020, catMath, "rol", Ev, xx, cl, Ev, xx, mrm, (fWC|fWO),  tex[7][0]},
-    {OP_ror, 0xd30021, catMath, "ror", Ev, xx, cl, Ev, xx, mrm, (fWC|fWO),  tex[7][1]},
-    {OP_rcl, 0xd30022, catMath, "rcl", Ev, xx, cl, Ev, xx, mrm, (fRC|fWC|fWO), tex[7][2]},
-    {OP_rcr, 0xd30023, catMath, "rcr", Ev, xx, cl, Ev, xx, mrm, (fRC|fWC|fWO), tex[7][3]},
-    {OP_shl, 0xd30024, catMath, "shl", Ev, xx, cl, Ev, xx, mrm, fW6,  tex[7][4]},
-    {OP_shr, 0xd30025, catMath, "shr", Ev, xx, cl, Ev, xx, mrm, fW6,  tex[7][5]},
+    /* Shift/rotate instructions leave flags unchanged for zero-bit shifts */
+    {OP_rol, 0xd30020, catMath, "rol", Ev, xx, cl, Ev, xx, mrm, (fUC|fUO),  tex[7][0]},
+    {OP_ror, 0xd30021, catMath, "ror", Ev, xx, cl, Ev, xx, mrm, (fUC|fUO),  tex[7][1]},
+    {OP_rcl, 0xd30022, catMath, "rcl", Ev, xx, cl, Ev, xx, mrm, (fUC|fUO), tex[7][2]},
+    {OP_rcr, 0xd30023, catMath, "rcr", Ev, xx, cl, Ev, xx, mrm, (fUC|fUO), tex[7][3]},
+    {OP_shl, 0xd30024, catMath, "shl", Ev, xx, cl, Ev, xx, mrm, fU6,  tex[7][4]},
+    {OP_shr, 0xd30025, catMath, "shr", Ev, xx, cl, Ev, xx, mrm, fU6,  tex[7][5]},
     /* PR 332254: /6 is an alias for /4; we do not add to encoding chain though */
-    {OP_shl, 0xd30026, catMath, "shl", Ev, xx, cl, Ev, xx, mrm, fW6,  END_LIST},
-    {OP_sar, 0xd30027, catMath, "sar", Ev, xx, cl, Ev, xx, mrm, fW6,  tex[7][7]},
+    {OP_shl, 0xd30026, catMath, "shl", Ev, xx, cl, Ev, xx, mrm, fU6,  END_LIST},
+    {OP_sar, 0xd30027, catMath, "sar", Ev, xx, cl, Ev, xx, mrm, fU6,  tex[7][7]},
  },
   /* group 3a -- first opcode byte f6 */
   { /* extensions[9] */
+    /* Docs say TEST leaves AF undefined, but tests show it always clears AF */
     {OP_test, 0xf60020, catMath, "test", xx, xx, Eb, Ib, xx, mrm, fW6, END_LIST},
     /* PR 332254: /1 is an alias for /0; we do not add to encoding chain though */
     {OP_test, 0xf60021, catMath, "test", xx, xx, Eb, Ib, xx, mrm, fW6, END_LIST},
     {OP_not,  0xf60022, catMath, "not", Eb, xx, Eb, xx, xx, mrm, x, END_LIST},
     {OP_neg,  0xf60023, catMath, "neg", Eb, xx, Eb, xx, xx, mrm, fW6, END_LIST},
-    {OP_mul,  0xf60024, catMath, "mul", ax, xx, Eb, al, xx, mrm, fW6, END_LIST},
-    {OP_imul, 0xf60025, catMath, "imul", ax, xx, Eb, al, xx, mrm, fW6, tsb[0xaf]},
-    {OP_div,  0xf60026, catMath, "div", ah, al, Eb, ax, xx, mrm, fW6, END_LIST},
-    {OP_idiv, 0xf60027, catMath, "idiv", ah, al, Eb, ax, xx, mrm, fW6, END_LIST},
+    {OP_mul,  0xf60024, catMath, "mul", ax, xx, Eb, al, xx, mrm, (fWC|fWO|fUS|fUZ|fUA|fUP), END_LIST},
+    {OP_imul, 0xf60025, catMath, "imul", ax, xx, Eb, al, xx, mrm, (fWC|fWO|fUS|fUZ|fUA|fUP), tsb[0xaf]},
+    {OP_div,  0xf60026, catMath, "div", ah, al, Eb, ax, xx, mrm, fU6, END_LIST},
+    {OP_idiv, 0xf60027, catMath, "idiv", ah, al, Eb, ax, xx, mrm, fU6, END_LIST},
  },
   /* group 3b -- first opcode byte f7 */
   { /* extensions[10] */
+    /* Docs say TEST leaves AF undefined, but tests show it always clears AF */
     {OP_test, 0xf70020, catMath, "test", xx,  xx, Ev, Iz, xx, mrm, fW6, tex[9][0]},
     /* PR 332254: /1 is an alias for /0; we do not add to encoding chain though */
     {OP_test, 0xf70021, catMath, "test", xx,  xx, Ev, Iz, xx, mrm, fW6, END_LIST},
     {OP_not,  0xf70022, catMath, "not", Ev,  xx, Ev, xx, xx, mrm, x, tex[9][2]},
     {OP_neg,  0xf70023, catMath, "neg", Ev,  xx, Ev, xx, xx, mrm, fW6, tex[9][3]},
-    {OP_mul,  0xf70024, catMath, "mul",   eDX, eAX, Ev, eAX, xx, mrm, fW6, tex[9][4]},
-    {OP_imul, 0xf70025, catMath, "imul",  eDX, eAX, Ev, eAX, xx, mrm, fW6, tex[9][5]},
-    {OP_div,  0xf70026, catMath, "div",   eDX, eAX, Ev, eDX, eAX, mrm, fW6, tex[9][6]},
-    {OP_idiv, 0xf70027, catMath, "idiv",  eDX, eAX, Ev, eDX, eAX, mrm, fW6, tex[9][7]},
+    {OP_mul,  0xf70024, catMath, "mul",   eDX, eAX, Ev, eAX, xx, mrm, (fWC|fWO|fUS|fUZ|fUA|fUP), tex[9][4]},
+    {OP_imul, 0xf70025, catMath, "imul",  eDX, eAX, Ev, eAX, xx, mrm, (fWC|fWO|fUS|fUZ|fUA|fUP), tex[9][5]},
+    {OP_div,  0xf70026, catMath, "div",   eDX, eAX, Ev, eDX, eAX, mrm, fU6, tex[9][6]},
+    {OP_idiv, 0xf70027, catMath, "idiv",  eDX, eAX, Ev, eDX, eAX, mrm, fU6, tex[9][7]},
  },
   /* group 4 (first byte fe) */
   { /* extensions[11] */
@@ -3034,10 +3060,10 @@ const instr_info_t base_extensions[][8] = {
     {INVALID, 0x0fba31, catUncategorized, "(bad)",xx, xx, xx, xx, xx, no, x, NA},
     {INVALID, 0x0fba32, catUncategorized, "(bad)",xx, xx, xx, xx, xx, no, x, NA},
     {INVALID, 0x0fba33, catUncategorized, "(bad)",xx, xx, xx, xx, xx, no, x, NA},
-    {OP_bt,  0x0fba34, catUncategorized, "bt",    xx, xx, Ev, Ib, xx, mrm, fW6, END_LIST},
-    {OP_bts, 0x0fba35, catUncategorized, "bts", Ev, xx, Ib, Ev, xx, mrm, fW6, END_LIST},
-    {OP_btr, 0x0fba36, catUncategorized, "btr", Ev, xx, Ib, Ev, xx, mrm, fW6, END_LIST},
-    {OP_btc, 0x0fba37, catUncategorized, "btc", Ev, xx, Ib, Ev, xx, mrm, fW6, END_LIST},
+    {OP_bt,  0x0fba34, catUncategorized, "bt",    xx, xx, Ev, Ib, xx, mrm, (fWC|fUO|fUS|fUA|fUP), END_LIST},
+    {OP_bts, 0x0fba35, catUncategorized, "bts", Ev, xx, Ib, Ev, xx, mrm, (fWC|fUO|fUS|fUA|fUP), END_LIST},
+    {OP_btr, 0x0fba36, catUncategorized, "btr", Ev, xx, Ib, Ev, xx, mrm, (fWC|fUO|fUS|fUA|fUP), END_LIST},
+    {OP_btc, 0x0fba37, catUncategorized, "btc", Ev, xx, Ib, Ev, xx, mrm, (fWC|fUO|fUS|fUA|fUP), END_LIST},
   },
   /* group 9 (first bytes 0f c7) */
   { /* extensions[16] */
@@ -3150,11 +3176,14 @@ const instr_info_t base_extensions[][8] = {
    */
   { /* extensions[25]: all assumed to have Ib */
     {OP_add, 0x820020, catMath, "add", Eb, xx, Ib, Eb, xx, mrm|i64, fW6,  END_LIST},
+    /* Docs say OR leaves AF undefined, but tests show it always clears AF */
     {OP_or,  0x820021, catMath, "or",  Eb, xx, Ib, Eb, xx, mrm|i64, fW6,  END_LIST},
     {OP_adc, 0x820022, catMath, "adc", Eb, xx, Ib, Eb, xx, mrm|i64, (fW6|fRC), END_LIST},
     {OP_sbb, 0x820023, catUncategorized, "sbb", Eb, xx, Ib, Eb, xx, mrm|i64, (fW6|fRC), END_LIST},
+    /* Docs say AND leaves AF undefined, but tests show it always clears AF */
     {OP_and, 0x820024, catMath, "and", Eb, xx, Ib, Eb, xx, mrm|i64, fW6,  END_LIST},
     {OP_sub, 0x820025, catMath, "sub", Eb, xx, Ib, Eb, xx, mrm|i64, fW6,  END_LIST},
+    /* Docs say XOR leaves AF undefined, but tests show it always clears AF */
     {OP_xor, 0x820026, catMath, "xor", Eb, xx, Ib, Eb, xx, mrm|i64, fW6,  END_LIST},
     {OP_cmp, 0x820027, catMath, "cmp", xx, xx, Eb, Ib, xx, mrm|i64, fW6,  END_LIST},
   },
@@ -3223,9 +3252,9 @@ const instr_info_t base_extensions[][8] = {
   /* group 17 */
   { /* extensions[31] */
     {INVALID,     0x38f338, catUncategorized, "(bad)",  xx, xx, xx, xx, xx, no, x, NA},
-    {OP_blsr,     0x38f339, catUncategorized, "blsr",   By, xx, Ey, xx, xx, mrm|vex, fW6, END_LIST},
-    {OP_blsmsk,   0x38f33a, catUncategorized, "blsmsk", By, xx, Ey, xx, xx, mrm|vex, fW6, END_LIST},
-    {OP_blsi,     0x38f33b, catUncategorized, "blsi",   By, xx, Ey, xx, xx, mrm|vex, fW6, END_LIST},
+    {OP_blsr,     0x38f339, catUncategorized, "blsr",   By, xx, Ey, xx, xx, mrm|vex, (fW6|fUA|fUP), END_LIST},
+    {OP_blsmsk,   0x38f33a, catUncategorized, "blsmsk", By, xx, Ey, xx, xx, mrm|vex, (fW6|fUA|fUP), END_LIST},
+    {OP_blsi,     0x38f33b, catUncategorized, "blsi",   By, xx, Ey, xx, xx, mrm|vex, (fW6|fUA|fUP), END_LIST},
     {INVALID,     0x38f33c, catUncategorized, "(bad)",  xx, xx, xx, xx, xx, no, x, NA},
     {INVALID,     0x38f33d, catUncategorized, "(bad)",  xx, xx, xx, xx, xx, no, x, NA},
     {INVALID,     0x38f33e, catUncategorized, "(bad)",  xx, xx, xx, xx, xx, no, x, NA},
@@ -5202,16 +5231,16 @@ const instr_info_t prefix_extensions[][12] = {
     {EVEX_Wb_EXT, 0x660f7910, catUncategorized, "(evex_Wb ext 48)", xx, xx, xx, xx, xx, mrm|evex, x, 48},
     {EVEX_Wb_EXT, 0xf20f7910, catUncategorized, "(evex_Wb ext 53)", xx, xx, xx, xx, xx, mrm|evex, x, 53},
   }, { /* prefix extension 136 */
-    {OP_bsr,         0x0fbd10, catUncategorized, "bsr",     Gv, xx, Ev, xx, xx, mrm|predcx, fW6, END_LIST},
+    {OP_bsr,         0x0fbd10, catUncategorized, "bsr",     Gv, xx, Ev, xx, xx, mrm|predcx, (fWZ|fUC|fUO|fUS|fUA|fUP), END_LIST},
     /* XXX: if cpuid doesn't show lzcnt support, this is treated as bsr */
-    {OP_lzcnt,     0xf30fbd10, catUncategorized, "lzcnt",   Gv, xx, Ev, xx, xx, mrm, fW6, END_LIST},
+    {OP_lzcnt,     0xf30fbd10, catUncategorized, "lzcnt",   Gv, xx, Ev, xx, xx, mrm, (fWZ|fWC|fUO|fUS|fUP|fUA), END_LIST},
     /* This is bsr w/ DATA_PREFIX, which we indicate by omitting 0x66 (i#1118).
      * It's not in the encoding chain.  Ditto for 0xf2.  If we keep the "all
      * prefix ext marked invalid are really treated valid" we don't need these,
      * but better to be explicit where we have to so we can easily remove that.
      */
-    {OP_bsr,         0x0fbd10, catUncategorized, "bsr",     Gv, xx, Ev, xx, xx, mrm|predcx, fW6, NA},
-    {OP_bsr,         0x0fbd10, catUncategorized, "bsr",     Gv, xx, Ev, xx, xx, mrm|predcx, fW6, NA},
+    {OP_bsr,         0x0fbd10, catUncategorized, "bsr",     Gv, xx, Ev, xx, xx, mrm|predcx, (fWZ|fUC|fUO|fUS|fUA|fUP), NA},
+    {OP_bsr,         0x0fbd10, catUncategorized, "bsr",     Gv, xx, Ev, xx, xx, mrm|predcx, (fWZ|fUC|fUO|fUS|fUA|fUP), NA},
     {INVALID,        0x0fbd10, catUncategorized, "(bad)",   xx, xx, xx, xx, xx, no, x, NA},
     {INVALID,      0xf30fbd10, catUncategorized, "(bad)",   xx, xx, xx, xx, xx, no, x, NA},
     {INVALID,      0x660fbd10, catUncategorized, "(bad)",   xx, xx, xx, xx, xx, no, x, NA},
@@ -5265,12 +5294,12 @@ const instr_info_t prefix_extensions[][12] = {
     {INVALID, 0x6638f118, catUncategorized, "(bad)", xx, xx, xx, xx, xx, no, x, NA},
     {INVALID, 0xf238f118, catUncategorized, "(bad)", xx, xx, xx, xx, xx, no, x, NA},
   }, { /* prefix extension 140 */
-    {OP_bsf,         0x0fbc10, catUncategorized, "bsf",     Gv, xx, Ev, xx, xx, mrm|predcx, fW6, END_LIST},
+    {OP_bsf,         0x0fbc10, catUncategorized, "bsf",     Gv, xx, Ev, xx, xx, mrm|predcx, (fWZ|fUC|fUO|fUS|fUA|fUP), END_LIST},
     /* XXX: if cpuid doesn't show tzcnt support, this is treated as bsf */
-    {OP_tzcnt,     0xf30fbc10, catUncategorized, "tzcnt",   Gv, xx, Ev, xx, xx, mrm, fW6, END_LIST},
+    {OP_tzcnt,     0xf30fbc10, catUncategorized, "tzcnt",   Gv, xx, Ev, xx, xx, mrm, (fWZ|fWC|fUO|fUS|fUP|fUA), END_LIST},
     /* see OP_bsr comments above -- this is the same but for bsf: */
-    {OP_bsf,         0x0fbc10, catUncategorized, "bsf",     Gv, xx, Ev, xx, xx, mrm|predcx, fW6, NA},
-    {OP_bsf,         0x0fbc10, catUncategorized, "bsf",     Gv, xx, Ev, xx, xx, mrm|predcx, fW6, NA},
+    {OP_bsf,         0x0fbc10, catUncategorized, "bsf",     Gv, xx, Ev, xx, xx, mrm|predcx, (fWZ|fUC|fUO|fUS|fUA|fUP), NA},
+    {OP_bsf,         0x0fbc10, catUncategorized, "bsf",     Gv, xx, Ev, xx, xx, mrm|predcx, (fWZ|fUC|fUO|fUS|fUA|fUP), NA},
     {INVALID,        0x0fbc10, catUncategorized, "(bad)",   xx, xx, xx, xx, xx, no, x, NA},
     {INVALID,      0xf30fbc10, catUncategorized, "(bad)",   xx, xx, xx, xx, xx, no, x, NA},
     {INVALID,      0x660fbc10, catUncategorized, "(bad)",   xx, xx, xx, xx, xx, no, x, NA},
@@ -5300,7 +5329,7 @@ const instr_info_t prefix_extensions[][12] = {
      */
     {OP_wruss,     0x6638f518, catMove, "wruss", My, xx, Gy, xx, xx, mrm, x, END_LIST},
     {INVALID,      0xf238f518, catUncategorized, "(bad)",   xx, xx, xx, xx, xx, no, x, NA},
-    {OP_bzhi,        0x38f518, catUncategorized, "bzhi",    Gy, xx, Ey, By, xx, mrm|vex, fW6, END_LIST},
+    {OP_bzhi,        0x38f518, catUncategorized, "bzhi",    Gy, xx, Ey, By, xx, mrm|vex, (fW6|fUA|fUP), END_LIST},
     {OP_pext,      0xf338f518, catUncategorized, "pext",    Gy, xx, Ey, By, xx, mrm|vex, x, END_LIST},
     {INVALID,      0x6638f518, catUncategorized, "(bad)",   xx, xx, xx, xx, xx, no, x, NA},
     {OP_pdep,      0xf238f518, catUncategorized, "pdep",    Gy, xx, Ey, By, xx, mrm|vex, x, END_LIST},
@@ -7727,7 +7756,7 @@ const instr_info_t third_byte_38[] = {
   /* BMI1 */
   {EXTENSION, 0x38f318, catUncategorized, "(group 17)", By, xx, Ey, xx, xx, mrm|vex, x, 31},      /*99*/
   /* marked reqp b/c it should have no prefix (prefixes for future opcodes) */
-  {OP_andn, 0x38f218, catUncategorized, "andn", Gy, xx, By, Ey, xx, mrm|vex|reqp, fW6, END_LIST},/*100*/
+  {OP_andn, 0x38f218, catUncategorized, "andn", Gy, xx, By, Ey, xx, mrm|vex|reqp, (fWS|fWZ|fWO|fWC|fUA|fUP), END_LIST},/*100*/
   /* BMI2 */
   {PREFIX_EXT, 0x38f518, catUncategorized, "(prefix ext 142)", xx, xx, xx, xx, xx, mrm, x, 142}, /*101*/
   {PREFIX_EXT, 0x38f618, catUncategorized, "(prefix ext 143)", xx, xx, xx, xx, xx, mrm, x, 143}, /*102*/
