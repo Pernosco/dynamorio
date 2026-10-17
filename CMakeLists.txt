@@ -860,7 +860,7 @@ if (UNIX)
   # CFLAGS env var.
   if (X86)
     if (X64)
-      set(BASE_CFLAGS "-m64 ${BASE_CFLAGS}")
+      set(BASE_CFLAGS "-m64 -march=x86-64 ${BASE_CFLAGS}")
       set(LD_FLAGS "-melf_x86_64")
     else (X64)
       set(BASE_CFLAGS "-m32 ${BASE_CFLAGS}")
